@@ -9,6 +9,7 @@ The bar shows when you move the pointer over a video and hides after 2.5 seconds
 - Play / pause
 - Back 10 seconds, forward 10 seconds
 - Previous frame, next frame (pauses the video first)
+- Hold the selected modifier (Shift by default) and scroll over a video to zoom toward the pointer. Scroll up to zoom in and down to return to the original size.
 - Scrub bar with the current time (hundredths of a second) and the duration
 - Move the bar to the top or bottom edge of the video. The choice is saved per site. Default: bottom on YouTube, so the bar does not cover YouTube's own play, mute and CC buttons on Shorts; top on other sites, so it does not cover the captions of Reels.
 
@@ -23,13 +24,16 @@ On YouTube, only Shorts get the bar and the keyboard shortcuts. The main player 
 | Forward 10 seconds | `L` |
 | Previous frame | `,` |
 | Next frame | `.` |
+| Zoom in | `Alt` + `↑` |
+| Zoom out | `Alt` + `↓` |
 
-The defaults are the same keys YouTube uses for the same actions.
+The playback and frame defaults match the keys YouTube uses for those actions.
 
 - To change a shortcut, click the extension icon in the toolbar (or right-click it → **Options**). Click a shortcut, then press the new key combination. Esc cancels. **Clear** removes a shortcut. **Reset to defaults** restores all of them.
 - If you choose a combination that another action uses, that action loses it. The page tells you which action.
+- Choose Shift, Ctrl, Alt, or Meta as the mouse-wheel zoom modifier in the settings page. The change applies in open tabs.
 - Changes apply at once in open tabs. The bar's button tooltips show the current keys.
-- Shortcuts control the video under the pointer. If no video is under the pointer, they control the largest video that is at least half in view.
+- Playback and frame shortcuts control the video under the pointer. If no video is under the pointer, they control the largest video that is at least half in view. Zoom shortcuts work only when the pointer is over a video, and they zoom toward the pointer.
 - Shortcuts do nothing while focus is in a text field. A key the extension handles does not reach the page, so YouTube does not run the same action twice.
 - Shortcuts are saved in `chrome.storage.sync`, so they follow your Chrome profile.
 

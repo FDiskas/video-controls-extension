@@ -2,14 +2,36 @@ import {
 	loadKeyBindings,
 	watchKeyBindings,
 } from '../shared/keybindings-store.ts';
+import { isWheelZoomModifierPressed } from '../shared/zoom-settings.ts';
+import {
+	loadWheelZoomModifier,
+	watchWheelZoomModifier,
+} from '../shared/zoom-settings-store.ts';
 import { ControlsBar } from './controls-bar.ts';
 import { trackFrames } from './frame-tracker.ts';
 import { loadPlacement, savePlacement } from './placement-store.ts';
 import { listenForShortcuts } from './shortcuts.ts';
 import { VIDEO_ACTIONS } from './video-actions.ts';
 import { findShortcutTarget, findVideoAt } from './video-finder.ts';
+import {
+	zoomVideoAtPointer,
+	zoomVideoInAtPointer,
+	zoomVideoOutAtPointer,
+} from './video-zoom.ts';
 
 const IDLE_HIDE_DELAY_MS = 2500;
+const WHEEL_LINE_HEIGHT_PX = 16;
+
+function wheelDeltaInPixels(event: WheelEvent): number {
+	switch (event.deltaMode) {
+		case WheelEvent.DOM_DELTA_LINE:
+			return event.deltaY * WHEEL_LINE_HEIGHT_PX;
+		case WheelEvent.DOM_DELTA_PAGE:
+			return event.deltaY * window.innerHeight;
+		default:
+			return event.deltaY;
+	}
+}
 
 function mountContainer(): Element {
 	const fullscreenElement = document.fullscreenElement;
@@ -20,11 +42,14 @@ function mountContainer(): Element {
 }
 
 async function start(): Promise<void> {
-	const [placement, initialKeyBindings] = await Promise.all([
-		loadPlacement(),
-		loadKeyBindings(),
-	]);
+	const [placement, initialKeyBindings, initialWheelZoomModifier] =
+		await Promise.all([
+			loadPlacement(),
+			loadKeyBindings(),
+			loadWheelZoomModifier(),
+		]);
 	let keyBindings = initialKeyBindings;
+	let wheelZoomModifier = initialWheelZoomModifier;
 	const bar = new ControlsBar(placement, savePlacement);
 	bar.setShortcuts(keyBindings);
 	const pointer = { x: -1, y: -1 };
@@ -89,6 +114,26 @@ async function start(): Promise<void> {
 		},
 		{ capture: true, passive: true },
 	);
+	document.addEventListener(
+		'wheel',
+		(event) => {
+			if (
+				!isWheelZoomModifierPressed(event, wheelZoomModifier) ||
+				event.deltaY === 0
+			) {
+				return;
+			}
+			const video = findVideoAt(event.clientX, event.clientY);
+			if (!video) return;
+			event.preventDefault();
+			zoomVideoAtPointer(
+				video,
+				{ x: event.clientX, y: event.clientY },
+				wheelDeltaInPixels(event),
+			);
+		},
+		{ capture: true, passive: false },
+	);
 	// Feeds like Shorts and Reels swap the video under a still pointer.
 	document.addEventListener('scroll', scheduleCheckPointer, {
 		capture: true,
@@ -108,11 +153,19 @@ async function start(): Promise<void> {
 		keyBindings = next;
 		bar.setShortcuts(next);
 	});
+	watchWheelZoomModifier((next) => {
+		wheelZoomModifier = next;
+	});
 	listenForShortcuts({
 		bindings: () => keyBindings,
-		target: () => findShortcutTarget(bar.video),
+		target: (action) =>
+			action === 'zoomIn' || action === 'zoomOut'
+				? findVideoAt(pointer.x, pointer.y)
+				: findShortcutTarget(bar.video),
 		run: (action, video) => {
-			VIDEO_ACTIONS[action](video);
+			if (action === 'zoomIn') zoomVideoInAtPointer(video, pointer);
+			else if (action === 'zoomOut') zoomVideoOutAtPointer(video, pointer);
+			else VIDEO_ACTIONS[action](video);
 			reveal(video);
 		},
 	});

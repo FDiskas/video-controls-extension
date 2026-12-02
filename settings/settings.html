@@ -11,9 +11,19 @@
 			<h1>Keyboard shortcuts</h1>
 			<p class="hint">
 				Click a shortcut, then press the new key combination. Press Esc to cancel.
-				Shortcuts control the video under the pointer, or the largest video in
-				view. They do nothing while you type in a text field.
+				Playback and frame shortcuts control the video under the pointer, or the
+				largest video in view. Zoom shortcuts work only over a video and zoom
+				toward the pointer. Shortcuts do nothing while you type in a text field.
 			</p>
+			<div class="wheel-zoom-setting">
+				<label for="wheel-zoom-modifier">Mouse wheel zoom modifier</label>
+				<select id="wheel-zoom-modifier">
+					<option value="shift">Shift</option>
+					<option value="ctrl">Ctrl</option>
+					<option value="alt">Alt</option>
+					<option value="meta">Meta</option>
+				</select>
+			</div>
 			<ul id="shortcuts" class="shortcuts"></ul>
 			<footer>
 				<button id="reset" type="button" class="secondary">Reset to defaults</button>

@@ -14,6 +14,14 @@ import {
 	loadKeyBindings,
 	saveKeyBindings,
 } from '../shared/keybindings-store.ts';
+import {
+	DEFAULT_WHEEL_ZOOM_MODIFIER,
+	normalizeWheelZoomModifier,
+} from '../shared/zoom-settings.ts';
+import {
+	loadWheelZoomModifier,
+	saveWheelZoomModifier,
+} from '../shared/zoom-settings-store.ts';
 
 interface ShortcutRow {
 	keyField: HTMLButtonElement;
@@ -29,10 +37,14 @@ function requireElement<T extends HTMLElement>(selector: string): T {
 const list = requireElement<HTMLUListElement>('#shortcuts');
 const status = requireElement<HTMLParagraphElement>('#status');
 const resetButton = requireElement<HTMLButtonElement>('#reset');
+const wheelZoomModifierSelect = requireElement<HTMLSelectElement>(
+	'#wheel-zoom-modifier',
+);
 const isMac = isMacPlatform();
 
 let bindings: KeyBindings = DEFAULT_KEY_BINDINGS;
 let recordingAction: ActionId | null = null;
+let selectedWheelZoomModifier = DEFAULT_WHEEL_ZOOM_MODIFIER;
 
 function showStatus(message: string, tone: 'info' | 'warn' = 'info'): void {
 	status.textContent = message;
@@ -142,8 +154,26 @@ resetButton.addEventListener('click', () => {
 	void commit(DEFAULT_KEY_BINDINGS, 'Restored the default shortcuts.');
 });
 
-render();
-void loadKeyBindings().then((stored) => {
-	bindings = stored;
-	render();
+wheelZoomModifierSelect.addEventListener('change', () => {
+	const modifier = normalizeWheelZoomModifier(wheelZoomModifierSelect.value);
+	void saveWheelZoomModifier(modifier)
+		.then(() => {
+			selectedWheelZoomModifier = modifier;
+			showStatus('Saved.');
+		})
+		.catch((error: unknown) => {
+			wheelZoomModifierSelect.value = selectedWheelZoomModifier;
+			showStatus('Could not save the mouse wheel zoom modifier.', 'warn');
+			console.error('Failed to save the mouse wheel zoom modifier.', error);
+		});
 });
+
+render();
+void Promise.all([loadKeyBindings(), loadWheelZoomModifier()]).then(
+	([storedBindings, storedModifier]) => {
+		bindings = storedBindings;
+		selectedWheelZoomModifier = storedModifier;
+		wheelZoomModifierSelect.value = storedModifier;
+		render();
+	},
+);

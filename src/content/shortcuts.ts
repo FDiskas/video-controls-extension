@@ -30,7 +30,7 @@ function isTypingInto(target: EventTarget | undefined): boolean {
 
 interface ShortcutHandlers {
 	bindings: () => KeyBindings;
-	target: () => HTMLVideoElement | null;
+	target: (action: ActionId) => HTMLVideoElement | null;
 	run: (action: ActionId, video: HTMLVideoElement) => void;
 }
 
@@ -49,7 +49,7 @@ export function listenForShortcuts({
 			if (isTypingInto(event.composedPath()[0])) return;
 			const action = findBoundAction(bindings(), event);
 			if (!action) return;
-			const video = target();
+			const video = target(action);
 			if (!video) return;
 
 			event.preventDefault();

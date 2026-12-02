@@ -70,6 +70,24 @@ describe('bindingFromEvent', () => {
 });
 
 describe('findBoundAction', () => {
+	test('finds the default zoom-in shortcut', () => {
+		expect(
+			findBoundAction(
+				DEFAULT_KEY_BINDINGS,
+				keyEvent('ArrowUp', 'ArrowUp', { altKey: true }),
+			),
+		).toBe('zoomIn');
+	});
+
+	test('finds the default zoom-out shortcut', () => {
+		expect(
+			findBoundAction(
+				DEFAULT_KEY_BINDINGS,
+				keyEvent('ArrowDown', 'ArrowDown', { altKey: true }),
+			),
+		).toBe('zoomOut');
+	});
+
 	test('finds the default action for a plain key', () => {
 		expect(findBoundAction(DEFAULT_KEY_BINDINGS, keyEvent('Period', '.'))).toBe(
 			'nextFrame',

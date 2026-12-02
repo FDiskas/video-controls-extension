@@ -52,6 +52,23 @@ h1 {
 	font-size: 12px;
 }
 
+.wheel-zoom-setting {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.wheel-zoom-setting select {
+	padding: 4px 8px;
+	border: 1px solid var(--key-border);
+	border-radius: 6px;
+	background: var(--key-bg);
+	color: var(--fg);
+	font: inherit;
+}
+
 .shortcuts {
 	margin: 0;
 	padding: 0;

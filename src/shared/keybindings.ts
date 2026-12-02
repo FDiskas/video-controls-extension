@@ -1,6 +1,6 @@
 export const SEEK_STEP_SECONDS = 10;
 
-export const ACTIONS = [
+export const VIDEO_ACTION_IDS = [
 	'togglePlay',
 	'seekBack',
 	'seekForward',
@@ -8,6 +8,10 @@ export const ACTIONS = [
 	'nextFrame',
 ] as const;
 
+export const ZOOM_ACTION_IDS = ['zoomIn', 'zoomOut'] as const;
+export const ACTIONS = [...VIDEO_ACTION_IDS, ...ZOOM_ACTION_IDS] as const;
+
+export type VideoActionId = (typeof VIDEO_ACTION_IDS)[number];
 export type ActionId = (typeof ACTIONS)[number];
 
 export const ACTION_LABELS: Record<ActionId, string> = {
@@ -16,6 +20,8 @@ export const ACTION_LABELS: Record<ActionId, string> = {
 	seekForward: `Forward ${SEEK_STEP_SECONDS} seconds`,
 	previousFrame: 'Previous frame',
 	nextFrame: 'Next frame',
+	zoomIn: 'Zoom in',
+	zoomOut: 'Zoom out',
 };
 
 /** Uses the physical key (`code`) so Option/Alt combos on macOS still match. */
@@ -42,6 +48,11 @@ const plainKey = (code: string): KeyBinding => ({
 	shift: false,
 });
 
+const altKey = (code: string): KeyBinding => ({
+	...plainKey(code),
+	alt: true,
+});
+
 // Same keys YouTube uses for the same actions.
 export const DEFAULT_KEY_BINDINGS: KeyBindings = {
 	togglePlay: plainKey('KeyK'),
@@ -49,6 +60,8 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
 	seekForward: plainKey('KeyL'),
 	previousFrame: plainKey('Comma'),
 	nextFrame: plainKey('Period'),
+	zoomIn: altKey('ArrowUp'),
+	zoomOut: altKey('ArrowDown'),
 };
 
 const MODIFIER_KEYS = new Set([

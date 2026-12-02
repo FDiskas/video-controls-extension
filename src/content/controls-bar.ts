@@ -1,11 +1,11 @@
 import {
 	ACTION_LABELS,
-	ACTIONS,
-	type ActionId,
 	formatBinding,
 	isMacPlatform,
 	type KeyBindings,
 	SEEK_STEP_SECONDS,
+	VIDEO_ACTION_IDS,
+	type VideoActionId,
 } from '../shared/keybindings.ts';
 import { formatTime } from './format-time.ts';
 import { createIcon, type IconName } from './icons.ts';
@@ -17,6 +17,7 @@ import {
 	VIDEO_ACTIONS,
 	type VideoAction,
 } from './video-actions.ts';
+import { unzoomedVideoBounds, type VideoZoomRect } from './video-zoom.ts';
 
 const EDGE_GAP = 8;
 const COMPACT_BELOW_WIDTH = 400;
@@ -60,7 +61,7 @@ function barSize(width: number): string {
 export class ControlsBar {
 	readonly host = document.createElement('video-frame-controls');
 	readonly #bar = document.createElement('div');
-	readonly #actionButtons: Record<ActionId, HTMLButtonElement>;
+	readonly #actionButtons: Record<VideoActionId, HTMLButtonElement>;
 	readonly #scrubber = document.createElement('input');
 	readonly #time = document.createElement('span');
 	readonly #onPlacementChange: (placement: Placement) => void;
@@ -121,7 +122,7 @@ export class ControlsBar {
 
 	setShortcuts(bindings: KeyBindings): void {
 		const isMac = isMacPlatform();
-		for (const action of ACTIONS) {
+		for (const action of VIDEO_ACTION_IDS) {
 			const label = ACTION_LABELS[action];
 			const binding = bindings[action];
 			this.#actionButtons[action].title = binding
@@ -133,7 +134,7 @@ export class ControlsBar {
 	render(): void {
 		const video = this.#video;
 		if (!video) return;
-		this.#renderPosition(video.getBoundingClientRect());
+		this.#renderPosition(unzoomedVideoBounds(video));
 		this.#renderPlayButton(video.paused ? 'play' : 'pause');
 		this.#renderProgress(video);
 	}
@@ -186,7 +187,7 @@ export class ControlsBar {
 	}
 
 	#createActionButton(
-		action: ActionId,
+		action: VideoActionId,
 		content: (Node | string)[],
 	): HTMLButtonElement {
 		return createButton(
@@ -210,7 +211,9 @@ export class ControlsBar {
 		this.render();
 	}
 
-	#renderPosition(videoRect: DOMRect): void {
+	#renderPosition(
+		videoRect: Pick<VideoZoomRect, 'left' | 'right' | 'top' | 'bottom'>,
+	): void {
 		const visibleLeft = Math.max(videoRect.left, 0);
 		const visibleRight = Math.min(videoRect.right, window.innerWidth);
 		const visibleTop = Math.max(videoRect.top, 0);

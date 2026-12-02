@@ -1,4 +1,7 @@
-import { type ActionId, SEEK_STEP_SECONDS } from '../shared/keybindings.ts';
+import {
+	SEEK_STEP_SECONDS,
+	type VideoActionId,
+} from '../shared/keybindings.ts';
 import { trackFrames } from './frame-tracker.ts';
 import {
 	clampTime,
@@ -52,7 +55,7 @@ function togglePlay(video: HTMLVideoElement): void {
 
 export type VideoAction = (video: HTMLVideoElement) => void;
 
-export const VIDEO_ACTIONS: Record<ActionId, VideoAction> = {
+export const VIDEO_ACTIONS: Record<VideoActionId, VideoAction> = {
 	togglePlay,
 	seekBack: (video) => seekBy(video, -SEEK_STEP_SECONDS),
 	seekForward: (video) => seekBy(video, SEEK_STEP_SECONDS),

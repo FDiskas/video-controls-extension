@@ -1,6 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { $ } from 'bun';
+import { formatBuildEntrySize, getBuildEntrySizes } from './build-output.ts';
 
 const ROOT = join(import.meta.dir, '..');
 const DIST = join(ROOT, 'dist');
@@ -56,6 +56,6 @@ await Promise.all([
 await copyStaticAssets();
 await writeManifest();
 
-const sizes = await $`du -sh ${DIST}/*`.quiet();
+const sizes = await getBuildEntrySizes(DIST);
 console.log('Build complete. dist/ contents:');
-console.log(sizes.stdout.toString());
+console.log(sizes.map(formatBuildEntrySize).join('\n'));
