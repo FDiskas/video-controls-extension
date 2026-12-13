@@ -1,6 +1,6 @@
 export const SEEK_STEP_SECONDS = 10;
 
-export const VIDEO_ACTION_IDS = [
+export const PLAYBACK_ACTION_IDS = [
 	'togglePlay',
 	'seekBack',
 	'seekForward',
@@ -8,9 +8,12 @@ export const VIDEO_ACTION_IDS = [
 	'nextFrame',
 ] as const;
 
-export const ZOOM_ACTION_IDS = ['zoomIn', 'zoomOut'] as const;
+const SPEED_ACTION_IDS = ['slowDown', 'speedUp'] as const;
+const VIDEO_ACTION_IDS = [...PLAYBACK_ACTION_IDS, ...SPEED_ACTION_IDS] as const;
+const ZOOM_ACTION_IDS = ['zoomIn', 'zoomOut'] as const;
 export const ACTIONS = [...VIDEO_ACTION_IDS, ...ZOOM_ACTION_IDS] as const;
 
+export type PlaybackActionId = (typeof PLAYBACK_ACTION_IDS)[number];
 export type VideoActionId = (typeof VIDEO_ACTION_IDS)[number];
 export type ActionId = (typeof ACTIONS)[number];
 
@@ -20,6 +23,8 @@ export const ACTION_LABELS: Record<ActionId, string> = {
 	seekForward: `Forward ${SEEK_STEP_SECONDS} seconds`,
 	previousFrame: 'Previous frame',
 	nextFrame: 'Next frame',
+	slowDown: 'Decrease speed',
+	speedUp: 'Increase speed',
 	zoomIn: 'Zoom in',
 	zoomOut: 'Zoom out',
 };
@@ -53,6 +58,11 @@ const altKey = (code: string): KeyBinding => ({
 	alt: true,
 });
 
+const shiftKey = (code: string): KeyBinding => ({
+	...plainKey(code),
+	shift: true,
+});
+
 // Same keys YouTube uses for the same actions.
 export const DEFAULT_KEY_BINDINGS: KeyBindings = {
 	togglePlay: plainKey('KeyK'),
@@ -60,6 +70,8 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
 	seekForward: plainKey('KeyL'),
 	previousFrame: plainKey('Comma'),
 	nextFrame: plainKey('Period'),
+	slowDown: shiftKey('Comma'),
+	speedUp: shiftKey('Period'),
 	zoomIn: altKey('ArrowUp'),
 	zoomOut: altKey('ArrowDown'),
 };
@@ -106,12 +118,24 @@ function parseBinding(value: unknown): KeyBinding | null {
 	};
 }
 
-/** Fills actions missing from storage with defaults; a stored `null` stays cleared. */
+/**
+ * Fills actions missing from storage with defaults; a stored `null` stays
+ * cleared. A new action does not get a default that the user already gave to
+ * another action.
+ */
 export function normalizeKeyBindings(stored: unknown): KeyBindings {
 	const record = isRecord(stored) ? stored : {};
+	const storedActions = ACTIONS.filter((action) => action in record);
+	const missingActions = ACTIONS.filter((action) => !(action in record));
 	const bindings = { ...DEFAULT_KEY_BINDINGS };
-	for (const action of ACTIONS) {
-		if (action in record) bindings[action] = parseBinding(record[action]);
+	for (const action of storedActions) {
+		bindings[action] = parseBinding(record[action]);
+	}
+	for (const action of missingActions) {
+		const isTaken = storedActions.some((other) =>
+			isSameBinding(bindings[other], bindings[action]),
+		);
+		if (isTaken) bindings[action] = null;
 	}
 	return bindings;
 }

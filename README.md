@@ -9,6 +9,7 @@ The bar shows when you move the pointer over a video and hides after 2.5 seconds
 - Play / pause
 - Back 10 seconds, forward 10 seconds
 - Previous frame, next frame (pauses the video first)
+- Playback speed from 0.25× to 4×. The button shows the current speed. Click it to go faster, right-click it to go slower.
 - Hold the selected modifier (Shift by default) and scroll over a video to zoom toward the pointer. Scroll up to zoom in and down to return to the original size.
 - Scrub bar with the current time (hundredths of a second) and the duration
 - Move the bar to the top or bottom edge of the video. The choice is saved per site. Default: bottom on YouTube, so the bar does not cover YouTube's own play, mute and CC buttons on Shorts; top on other sites, so it does not cover the captions of Reels.
@@ -24,22 +25,25 @@ On YouTube, only Shorts get the bar and the keyboard shortcuts. The main player 
 | Forward 10 seconds | `L` |
 | Previous frame | `,` |
 | Next frame | `.` |
+| Decrease speed | `Shift` + `,` |
+| Increase speed | `Shift` + `.` |
 | Zoom in | `Alt` + `↑` |
 | Zoom out | `Alt` + `↓` |
 
-The playback and frame defaults match the keys YouTube uses for those actions.
+The playback, frame and speed defaults match the keys YouTube uses for those actions.
 
 - To change a shortcut, click the extension icon in the toolbar (or right-click it → **Options**). Click a shortcut, then press the new key combination. Esc cancels. **Clear** removes a shortcut. **Reset to defaults** restores all of them.
 - If you choose a combination that another action uses, that action loses it. The page tells you which action.
 - Choose Shift, Ctrl, Alt, or Meta as the mouse-wheel zoom modifier in the settings page. The change applies in open tabs.
 - Changes apply at once in open tabs. The bar's button tooltips show the current keys.
-- Playback and frame shortcuts control the video under the pointer. If no video is under the pointer, they control the largest video that is at least half in view. Zoom shortcuts work only when the pointer is over a video, and they zoom toward the pointer.
+- Playback, frame and speed shortcuts control the video under the pointer. If no video is under the pointer, they control the largest video that is at least half in view. Zoom shortcuts work only when the pointer is over a video, and they zoom toward the pointer.
 - Shortcuts do nothing while focus is in a text field. A key the extension handles does not reach the page, so YouTube does not run the same action twice.
 - Shortcuts are saved in `chrome.storage.sync`, so they follow your Chrome profile.
 
 ## How it works
 
 - `src/content/index.ts` tracks the pointer. Sites like Instagram cover the video with transparent layers, so the extension compares the pointer with each `<video>` box instead of the element under the pointer (`video-finder.ts`).
+- A video gets no bar when CSS hides it, when a container clips it away, as carousels do with their other slides, or when an opaque layer covers at least half of it, such as a preloaded feed video under the current one (`video-finder.ts`, `occlusion.ts`). Clipping is calculated from the ancestors' `overflow`, so it also works for carousels that turn off hit-testing on their videos.
 - The bar is a fixed element in a closed shadow root at the document root, so page CSS and the page's click handlers do not affect it (`controls-bar.ts`).
 - `src/content/shortcuts.ts` listens for keys. `src/shared/keybindings.ts` holds the binding model. The settings page is `settings/settings.html` with `src/settings/settings.ts`.
 - Frame steps use `requestVideoFrameCallback` to learn the frame rate and the timestamp of the shown frame. Each step seeks to the middle of the neighbour frame (`frame-tracker.ts`, `seek.ts`). Without samples, the frame rate falls back to 30 fps.

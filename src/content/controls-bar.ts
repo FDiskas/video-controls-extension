@@ -1,15 +1,17 @@
 import {
 	ACTION_LABELS,
+	type ActionId,
 	formatBinding,
 	isMacPlatform,
 	type KeyBindings,
+	PLAYBACK_ACTION_IDS,
+	type PlaybackActionId,
 	SEEK_STEP_SECONDS,
-	VIDEO_ACTION_IDS,
-	type VideoActionId,
 } from '../shared/keybindings.ts';
 import { formatTime } from './format-time.ts';
 import { createIcon, type IconName } from './icons.ts';
 import type { Placement } from './placement-store.ts';
+import { formatPlaybackRate } from './playback-rate.ts';
 import { BAR_HEIGHT, CONTROLS_CSS } from './styles.ts';
 import {
 	seekableRange,
@@ -52,6 +54,14 @@ function createButton(
 	return button;
 }
 
+function labelWithShortcut(action: ActionId, bindings: KeyBindings): string {
+	const binding = bindings[action];
+	const label = ACTION_LABELS[action];
+	return binding
+		? `${label} (${formatBinding(binding, isMacPlatform())})`
+		: label;
+}
+
 function barSize(width: number): string {
 	if (width < TINY_BELOW_WIDTH) return 'tiny';
 	if (width < COMPACT_BELOW_WIDTH) return 'compact';
@@ -61,7 +71,8 @@ function barSize(width: number): string {
 export class ControlsBar {
 	readonly host = document.createElement('video-frame-controls');
 	readonly #bar = document.createElement('div');
-	readonly #actionButtons: Record<VideoActionId, HTMLButtonElement>;
+	readonly #actionButtons: Record<PlaybackActionId, HTMLButtonElement>;
+	readonly #speedButton: HTMLButtonElement;
 	readonly #scrubber = document.createElement('input');
 	readonly #time = document.createElement('span');
 	readonly #onPlacementChange: (placement: Placement) => void;
@@ -94,6 +105,7 @@ export class ControlsBar {
 				createIcon('fastForward'),
 			]),
 		};
+		this.#speedButton = this.#createSpeedButton();
 		this.#buildDom();
 	}
 
@@ -121,14 +133,12 @@ export class ControlsBar {
 	}
 
 	setShortcuts(bindings: KeyBindings): void {
-		const isMac = isMacPlatform();
-		for (const action of VIDEO_ACTION_IDS) {
-			const label = ACTION_LABELS[action];
-			const binding = bindings[action];
-			this.#actionButtons[action].title = binding
-				? `${label} (${formatBinding(binding, isMac)})`
-				: label;
+		for (const action of PLAYBACK_ACTION_IDS) {
+			this.#actionButtons[action].title = labelWithShortcut(action, bindings);
 		}
+		const faster = labelWithShortcut('speedUp', bindings);
+		const slower = labelWithShortcut('slowDown', bindings);
+		this.#speedButton.title = `Playback speed. Click: ${faster}. Right-click: ${slower}.`;
 	}
 
 	render(): void {
@@ -137,6 +147,7 @@ export class ControlsBar {
 		this.#renderPosition(unzoomedVideoBounds(video));
 		this.#renderPlayButton(video.paused ? 'play' : 'pause');
 		this.#renderProgress(video);
+		this.#renderSpeed(video);
 	}
 
 	#buildDom(): void {
@@ -168,6 +179,7 @@ export class ControlsBar {
 			this.#actionButtons.seekForward,
 			this.#scrubber,
 			this.#time,
+			this.#speedButton,
 			createButton(
 				'Move controls to the other edge',
 				[createIcon('swapPlacement')],
@@ -186,8 +198,23 @@ export class ControlsBar {
 		shadow.append(this.#bar);
 	}
 
+	#createSpeedButton(): HTMLButtonElement {
+		const button = createButton(
+			'Playback speed',
+			[],
+			this.#withVideo(VIDEO_ACTIONS.speedUp),
+		);
+		button.className = 'speed';
+		const slowDown = this.#withVideo(VIDEO_ACTIONS.slowDown);
+		button.addEventListener('contextmenu', (event) => {
+			event.preventDefault();
+			slowDown();
+		});
+		return button;
+	}
+
 	#createActionButton(
-		action: VideoActionId,
+		action: PlaybackActionId,
 		content: (Node | string)[],
 	): HTMLButtonElement {
 		return createButton(
@@ -244,5 +271,12 @@ export class ControlsBar {
 
 		const time = `${formatTime(video.currentTime, 2)} / ${formatTime(video.duration)}`;
 		if (this.#time.textContent !== time) this.#time.textContent = time;
+	}
+
+	#renderSpeed(video: HTMLVideoElement): void {
+		const rate = formatPlaybackRate(video.playbackRate);
+		if (this.#speedButton.textContent !== rate) {
+			this.#speedButton.textContent = rate;
+		}
 	}
 }

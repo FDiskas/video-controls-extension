@@ -3,6 +3,7 @@ import {
 	type VideoActionId,
 } from '../shared/keybindings.ts';
 import { trackFrames } from './frame-tracker.ts';
+import { type SpeedDirection, steppedPlaybackRate } from './playback-rate.ts';
 import {
 	clampTime,
 	type FrameDirection,
@@ -43,6 +44,10 @@ function stepFrame(video: HTMLVideoElement, direction: FrameDirection): void {
 	);
 }
 
+function changeSpeed(video: HTMLVideoElement, direction: SpeedDirection): void {
+	video.playbackRate = steppedPlaybackRate(video.playbackRate, direction);
+}
+
 function togglePlay(video: HTMLVideoElement): void {
 	if (!video.paused) {
 		video.pause();
@@ -61,4 +66,6 @@ export const VIDEO_ACTIONS: Record<VideoActionId, VideoAction> = {
 	seekForward: (video) => seekBy(video, SEEK_STEP_SECONDS),
 	previousFrame: (video) => stepFrame(video, -1),
 	nextFrame: (video) => stepFrame(video, 1),
+	slowDown: (video) => changeSpeed(video, -1),
+	speedUp: (video) => changeSpeed(video, 1),
 };

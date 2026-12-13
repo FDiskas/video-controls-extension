@@ -57,6 +57,11 @@ svg {
 	fill: currentColor;
 }
 
+.speed {
+	min-width: 40px;
+	font-variant-numeric: tabular-nums;
+}
+
 .scrubber {
 	flex: 1;
 	min-width: 48px;

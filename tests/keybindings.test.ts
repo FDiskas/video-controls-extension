@@ -48,6 +48,13 @@ describe('normalizeKeyBindings', () => {
 		expect(bindings.togglePlay).toEqual(DEFAULT_KEY_BINDINGS.togglePlay);
 	});
 
+	test('leaves out a default that a stored shortcut already uses', () => {
+		const shiftPeriod = { ...shiftArrowLeft, code: 'Period' };
+		const bindings = normalizeKeyBindings({ togglePlay: shiftPeriod });
+
+		expect(bindings.speedUp).toBeNull();
+	});
+
 	test('treats a malformed stored binding as cleared', () => {
 		expect(
 			normalizeKeyBindings({ togglePlay: { key: 'k' } }).togglePlay,
@@ -92,6 +99,24 @@ describe('findBoundAction', () => {
 		expect(findBoundAction(DEFAULT_KEY_BINDINGS, keyEvent('Period', '.'))).toBe(
 			'nextFrame',
 		);
+	});
+
+	test('finds the default speed-up shortcut', () => {
+		expect(
+			findBoundAction(
+				DEFAULT_KEY_BINDINGS,
+				keyEvent('Period', '>', { shiftKey: true }),
+			),
+		).toBe('speedUp');
+	});
+
+	test('finds the default slow-down shortcut', () => {
+		expect(
+			findBoundAction(
+				DEFAULT_KEY_BINDINGS,
+				keyEvent('Comma', '<', { shiftKey: true }),
+			),
+		).toBe('slowDown');
 	});
 
 	test('does not match when an extra modifier is held', () => {
